@@ -1,0 +1,656 @@
+/* ── Reset ── */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  color: #e0e0e0;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+canvas {
+  display: block;
+}
+
+/* ── UI Overlay Container ── */
+.ui-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.ui-overlay > * {
+  pointer-events: auto;
+}
+
+/* ── Panels (shared) ── */
+.panel {
+  background: rgba(15, 15, 20, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.panel-header {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #888;
+  margin-bottom: 8px;
+}
+
+/* ── Drag Selection Box ── */
+.selection-box {
+  display: none;
+  position: absolute;
+  border: 1px solid rgba(232, 163, 23, 0.7);
+  background: rgba(232, 163, 23, 0.1);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ══════════════════════════════════════════════════════════
+   COMMAND BAR (StarCraft-style bottom panel)
+   ══════════════════════════════════════════════════════════ */
+.command-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 192px;
+  background: rgba(10, 10, 14, 0.94);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrub strip (timeline track across top) ── */
+.command-bar-scrub {
+  padding: 6px 12px 4px;
+  flex-shrink: 0;
+}
+
+/* ── Three-column panel area ── */
+.command-bar-panels {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  gap: 0;
+}
+
+/* ── Vertical separator between panels ── */
+.command-bar-sep {
+  width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 4px 0;
+  flex-shrink: 0;
+}
+
+/* ── Left panel: Minimap ── */
+.command-bar-left {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.minimap-canvas {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+/* ── Center panel: Telemetry ── */
+.command-bar-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 12px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+/* ── Right panel: Playback controls ── */
+.command-bar-right {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  min-width: 180px;
+}
+
+/* ── Telemetry Row (inside center panel) ── */
+.telemetry-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  padding: 5px 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-height: 32px;
+}
+
+.telemetry-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.telemetry-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 4px currentColor;
+}
+
+.telemetry-name {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.telemetry-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 0 8px;
+  flex-shrink: 0;
+}
+
+.telemetry-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 48px;
+}
+
+.telemetry-cell-label {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #555;
+  line-height: 1;
+}
+
+.telemetry-cell-value {
+  font-size: 11px;
+  font-weight: 500;
+  color: #e0e0e0;
+  line-height: 1.2;
+}
+
+.telemetry-empty {
+  font-size: 12px;
+  color: #555;
+  font-style: italic;
+}
+
+/* ── Timeline Track (in scrub strip) ── */
+.timeline-track {
+  position: relative;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.timeline-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #e8a317;
+  border-radius: 3px;
+  pointer-events: none;
+  transition: width 0.05s linear;
+}
+
+.timeline-track:hover .timeline-progress {
+  background: #f0b030;
+}
+
+.timeline-track:hover {
+  height: 7px;
+  margin-top: -1px;
+}
+
+.timeline-handle {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.timeline-track:hover .timeline-handle {
+  opacity: 1;
+}
+
+/* ── Timeline Controls (in right panel) ── */
+.timeline-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.timeline-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e0e0e0;
+  border-radius: 4px;
+  padding: 6px 16px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.timeline-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.timeline-btn.active {
+  background: rgba(232, 163, 23, 0.25);
+  border-color: #e8a317;
+  color: #e8a317;
+}
+
+.timeline-time {
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+  font-size: 12px;
+  text-align: center;
+}
+
+.timeline-speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.speed-btn {
+  background: none;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+.speed-btn:hover {
+  color: #e0e0e0;
+}
+
+.speed-value {
+  min-width: 36px;
+  text-align: center;
+  font-weight: 500;
+  color: #e8a317;
+}
+
+/* ── Data Layers Panel (top-right) ── */
+.layers-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 160px;
+}
+
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.layer-toggle input[type="checkbox"] {
+  accent-color: #e8a317;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.layer-toggle label {
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* ── Settings Panel (slide-out right) ── */
+.settings-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 192px;
+  width: 260px;
+  background: rgba(15, 15, 20, 0.92);
+  backdrop-filter: blur(10px);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.settings-panel.open {
+  transform: translateX(0);
+}
+
+.settings-group {
+  margin-bottom: 16px;
+}
+
+.settings-group-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #888;
+  margin-bottom: 8px;
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.settings-row label {
+  font-size: 12px;
+}
+
+.settings-row select,
+.settings-row input[type="range"] {
+  width: 110px;
+}
+
+.settings-row select {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e0e0e0;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.settings-row input[type="range"] {
+  accent-color: #e8a317;
+}
+
+.settings-toggle-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 21;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.settings-toggle-btn:hover {
+  color: #e0e0e0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* When settings is open, move the toggle button */
+.settings-panel.open ~ .settings-toggle-btn {
+  right: 272px;
+}
+
+/* ── Checkbox Switch ── */
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch .slider {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.switch .slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  bottom: 2px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.switch input:checked + .slider {
+  background: #e8a317;
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(16px);
+}
+
+/* ── Session Panel (left side) ── */
+.session-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-width: 200px;
+}
+
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.session-row input[type="checkbox"] {
+  accent-color: #e8a317;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.session-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 4px currentColor;
+}
+
+.session-label {
+  cursor: pointer;
+  font-size: 12px;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-stats {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #888;
+  min-width: 48px;
+  text-align: right;
+}
+
+.session-row-all {
+  padding-bottom: 2px;
+}
+
+.session-row-all .session-label {
+  font-weight: 500;
+  color: #ccc;
+}
+
+.session-row.selected {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  margin: 0 -6px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.session-row.selected .session-label {
+  color: #fff;
+  font-weight: 500;
+}
+
+.session-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 4px 0;
+}
+
+/* ── Cycle Efficiency Chart ── */
+.cycle-chart {
+  position: absolute;
+  left: 12px;
+  bottom: 204px;
+  width: 296px;
+}
+
+.cycle-legend {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.cycle-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  color: #888;
+}
+
+.cycle-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.cycle-canvas {
+  display: block;
+  width: 100%;
+}
+
+.cycle-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 6px;
+}
+
+.cycle-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cycle-stats-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cycle-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 42px;
+}
+
+.cycle-stat-label {
+  font-size: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #555;
+  line-height: 1;
+}
+
+.cycle-stat-value {
+  font-size: 11px;
+  font-weight: 500;
+  color: #e0e0e0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
